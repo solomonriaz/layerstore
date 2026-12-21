@@ -1,0 +1,24 @@
+{
+  "keys": 150000,
+  "files_per_level": [
+    2,
+    0,
+    1
+  ],
+  "writes_per_s": {
+    "layerstore": 35275,
+    "sqlite": 32149
+  },
+  "reads_per_s": {
+    "layerstore": 27401,
+    "sqlite": 50405
+  },
+  "scanned_per_s": 417573,
+  "write_amplification": 4.1,
+  "blocks_per_read": 1.0,
+  "blocks_per_missing_key": {
+    "with filters": 0.025,
+    "without": 3.0
+  },
+  "missing_per_s": 91407
+}
