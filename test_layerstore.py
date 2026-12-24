@@ -1,6 +1,7 @@
 import os
 import random
 import shutil
+import stat
 
 import pytest
 
@@ -99,7 +100,9 @@ def test_a_crash_at_every_disk_operation(tmp_path, monkeypatch, seed):
         with Store(folder, memory=400, fanout=2) as db:
             found = dict(db.items())
             before = {k: v for k, v in done.items() if v is not None}
-            after = {k: v for k, v in {**done, **dict([doing])}.items() if v is not None}
+            after = {
+                k: v for k, v in {**done, **dict([doing] if doing else [])}.items() if v is not None
+            }
             assert found in (before, after), point
             assert {p.name for p in folder.glob("*.run")} == {r.path.name for lv in db._levels for r in lv}  # fmt: skip
             db[b"still"] = b"works"
@@ -151,3 +154,16 @@ def test_wrong_types(tmp_path):
             db["text"] = b"1"
         with pytest.raises(TypeError):
             db[b"1"] = "text"
+
+
+def test_a_new_log_is_synced_together_with_its_folder(tmp_path, monkeypatch):
+    synced, real = [], os.fsync
+
+    def fsync(handle):
+        synced.append(os.fstat(handle))
+        real(handle)
+
+    monkeypatch.setattr(layerstore.os, "fsync", fsync)
+    with Store(tmp_path / "db"):
+        folders = {s.st_ino for s in synced if stat.S_ISDIR(s.st_mode)}
+    assert folders == {(tmp_path / "db").stat().st_ino, tmp_path.stat().st_ino}
