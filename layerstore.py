@@ -186,6 +186,9 @@ class Store:
             self._remember(key, value)
         self._wal = open(path, "ab")  # noqa: SIM115
         self._wal.truncate(end)  # a record that was cut off must not hide later ones
+        if self.sync:  # a new log can vanish in a power cut until its folder is synced too
+            _sync(self.folder)
+            _sync(self.folder.parent)
 
     def __enter__(self) -> Store:  # noqa: PYI034  Self needs Python 3.11
         return self
